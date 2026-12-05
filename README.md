@@ -61,7 +61,7 @@ RooCore uses a direct TCP connection to our server. It does not need an MQTT bro
 ## What works in software
 
 - UART0 TX on GPIO1, RX on GPIO3, 115200 8N1.
-- GPIO2 pulses BRC low for one second each minute, as in the upstream 600-series sketch.
+- GPIO2 pulses BRC low on explicit capture start, then once each minute during capture. Idle mode does not pulse BRC.
 - The ESP joins the existing Wi-Fi network and reconnects to our TCP server.
 - One serial reader forwards sensor bytes. There is no competing battery poller.
 - The server stores raw transport records, decoded sensor CSV and connection events in one run folder.
@@ -133,7 +133,7 @@ Each run contains:
 
 The ESP does not store recordings locally. Wi-Fi or server downtime loses samples; those intervals are marked, not reconstructed.
 The firmware pauses the stream on link loss or after ten seconds without a server heartbeat.
-BRC pulses continue independently of networking while the module has power.
+While no capture is pending or active, the ESP8266 requests automatic Wi-Fi Light Sleep and allows 350 ms idle windows. The existing TCP protocol and status/heartbeat intervals remain unchanged. Starting a capture requests full power, wakes the robot via BRC and then starts OI in Passive mode. The recorder still automatically starts capture when its server accepts a connection; it is not a remote cleaning controller. Stop the capture/server to enter idle mode. No external low-voltage cutoff, Deep Sleep or wiring changes are introduced. The battery capacity is 3200 mAh; actual standby consumption, wake timing and network reliability require physical verification. This power-saving revision has not been compiled or flashed.
 
 The analyzer reports observed bumper activations and raw wheel counts. It does not estimate a room map, calibrated meters or iRobot's internal planner state.
 Packets 39–42 are requested velocities and are not treated as measured wheel speed.
